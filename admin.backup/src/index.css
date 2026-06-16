@@ -1,0 +1,77 @@
+@import "tailwindcss";
+
+@theme {
+  --color-navy-50: #e6edf5;
+  --color-navy-100: #c0d1e8;
+  --color-navy-200: #97b3d9;
+  --color-navy-300: #6e95ca;
+  --color-navy-400: #507ebf;
+  --color-navy-500: #3267b4;
+  --color-navy-600: #2c5da9;
+  --color-navy-700: #254f9b;
+  --color-navy-800: #1f428e;
+  --color-navy-900: #002040;
+  --color-navy-950: #001530;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.15);
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.25);
+}
+
+/* Status badge colors */
+.badge-pending {
+  background-color: #fef3c7;
+  color: #92400e;
+}
+
+.badge-reviewed {
+  background-color: #dbeafe;
+  color: #1e40af;
+}
+
+.badge-accepted {
+  background-color: #d1fae5;
+  color: #065f46;
+}
+
+.badge-shortlisted {
+  background-color: #ede9fe;
+  color: #5b21b6;
+}
+
+.badge-rejected {
+  background-color: #fee2e2;
+  color: #991b1b;
+}
+
+.badge-hired {
+  background-color: #d1fae5;
+  color: #065f46;
+}

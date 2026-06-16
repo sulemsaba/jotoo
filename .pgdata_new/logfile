@@ -1,0 +1,4 @@
+2026-05-25 09:32:40.176 EAT [49099] LOG:  redirecting log output to logging collector process
+2026-05-25 09:32:40.176 EAT [49099] HINT:  Future log output will appear in directory "log".
+2026-05-25 09:33:23.721 EAT [49211] LOG:  redirecting log output to logging collector process
+2026-05-25 09:33:23.721 EAT [49211] HINT:  Future log output will appear in directory "log".

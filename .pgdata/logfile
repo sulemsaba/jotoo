@@ -1,0 +1,10 @@
+2026-05-25 13:32:44.137 EAT [65232] LOG:  redirecting log output to logging collector process
+2026-05-25 13:32:44.137 EAT [65232] HINT:  Future log output will appear in directory "log".
+2026-05-25 13:33:46.661 EAT [65358] LOG:  redirecting log output to logging collector process
+2026-05-25 13:33:46.661 EAT [65358] HINT:  Future log output will appear in directory "log".
+2026-05-25 13:36:21.221 EAT [65653] LOG:  redirecting log output to logging collector process
+2026-05-25 13:36:21.221 EAT [65653] HINT:  Future log output will appear in directory "log".
+2026-05-25 13:38:45.514 EAT [65889] LOG:  redirecting log output to logging collector process
+2026-05-25 13:38:45.514 EAT [65889] HINT:  Future log output will appear in directory "log".
+2026-05-27 11:12:49.123 EAT [76904] FATAL:  lock file "postmaster.pid" already exists
+2026-05-27 11:12:49.123 EAT [76904] HINT:  Is another postmaster (PID 38710) running in data directory "/home/msaba/Desktop/jotofa/.pgdata"?
