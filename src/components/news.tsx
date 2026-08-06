@@ -16,7 +16,9 @@ import { motion, AnimatePresence } from "framer-motion";
 import { ScrollReveal, StaggerContainer, StaggerItem } from "./scroll-reveal";
 import { usePage } from "@/lib/page-context";
 import { NewsDetail } from "./news-detail";
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
+import { getNews, type PublicNewsArticle } from "@/lib/api";
+import { mapArticle, type RawArticle } from "@/lib/news-constants";
 
 const categories = [
   { id: "all", label: "All" },
@@ -27,103 +29,6 @@ const categories = [
   { id: "logistics", label: "Logistics" },
 ];
 
-const featuredArticle = {
-  category: "Group Update",
-  categoryKey: "group",
-  categoryColor: "text-jotofa-gold",
-  categoryBg: "bg-jotofa-accent/10",
-  categoryBorder: "border-jotofa-accent/20",
-  title: "JOTOFA GROUP Expands into East African Markets",
-  excerpt:
-    "Our regional growth strategy takes a major step forward with new operations in Kenya and Uganda, strengthening cross-border logistics and ICT services. This milestone marks a new chapter in our mission to power progress across East Africa.",
-  date: "March 2025",
-  readTime: "4 min read",
-  image: "/images/jotofa-hero-1.jpeg",
-};
-
-const newsItems = [
-  {
-    category: "UTEC Solutions",
-    categoryKey: "utec",
-    categoryColor: "text-utec-cyan",
-    categoryBg: "bg-utec-cyan/10",
-    categoryBorder: "border-utec-cyan/20",
-    title: "UTEC Deploys Smart City Infrastructure in Dar es Salaam",
-    excerpt:
-      "A landmark project bringing IoT-enabled traffic management, public Wi-Fi, and digital services to Tanzania's commercial capital.",
-    date: "February 2025",
-    readTime: "3 min read",
-    image: "/images/utec.png",
-  },
-  {
-    category: "CSR",
-    categoryKey: "csr",
-    categoryColor: "text-cleaning-green",
-    categoryBg: "bg-cleaning-green/10",
-    categoryBorder: "border-cleaning-green/20",
-    title: "2,000 Trees Planted: JOTOFA's Green Initiative Milestone",
-    excerpt:
-      "Our environmental stewardship program reaches a major milestone, with reforestation projects across three regions in Tanzania.",
-    date: "January 2025",
-    readTime: "2 min read",
-    image: "/images/jotofa-hero-3.jpeg",
-  },
-  {
-    category: "Innovation",
-    categoryKey: "innovation",
-    categoryColor: "text-staffing-purple",
-    categoryBg: "bg-staffing-purple/10",
-    categoryBorder: "border-staffing-purple/20",
-    title: "Digital Transformation Across All Subsidiaries",
-    excerpt:
-      "JOTOFA GROUP invests in end-to-end digital platforms, integrating operations from logistics tracking to HR management under one technology umbrella.",
-    date: "December 2024",
-    readTime: "5 min read",
-    image: "/images/jotofa-hero-2.jpeg",
-  },
-  {
-    category: "Logistics",
-    categoryKey: "logistics",
-    categoryColor: "text-courier-orange",
-    categoryBg: "bg-courier-orange/10",
-    categoryBorder: "border-courier-orange/20",
-    title: "JOTOFA Courier Launches Same-Day Delivery in Dar es Salaam",
-    excerpt:
-      "Our logistics subsidiary introduces express delivery services, reducing turnaround times for businesses and individuals across the metropolitan area.",
-    date: "November 2024",
-    readTime: "3 min read",
-    image: "/images/courier.png",
-  },
-  {
-    category: "Group Update",
-    categoryKey: "group",
-    categoryColor: "text-security-red",
-    categoryBg: "bg-security-red/10",
-    categoryBorder: "border-security-red/20",
-    title: "JOTOFA GROUP Achieves ISO 9001 Certification",
-    excerpt:
-      "Our commitment to quality management systems is recognized with international certification, reinforcing our promise of operational excellence.",
-    date: "October 2024",
-    readTime: "2 min read",
-    image: "/images/jotofa-hero-1.jpeg",
-  },
-  {
-    category: "UTEC Solutions",
-    categoryKey: "utec",
-    categoryColor: "text-utec-cyan",
-    categoryBg: "bg-utec-cyan/10",
-    categoryBorder: "border-utec-cyan/20",
-    title: "UTEC Partners with Tanzania Telecom Authority for 5G Rollout",
-    excerpt:
-      "A strategic partnership to accelerate next-generation connectivity infrastructure in major urban centers across Tanzania.",
-    date: "September 2024",
-    readTime: "4 min read",
-    image: "/images/utec.png",
-  },
-];
-
-const allArticles = [featuredArticle, ...newsItems];
-
 const statsHighlights = [
   { icon: Newspaper, value: "50+", label: "Press Releases", accent: "text-jotofa-gold", bg: "bg-jotofa-accent/10" },
   { icon: TrendingUp, value: "3", label: "Countries Covered", accent: "text-utec-cyan", bg: "bg-utec-cyan/10" },
@@ -131,12 +36,40 @@ const statsHighlights = [
   { icon: Globe, value: "24/7", label: "Industry Coverage", accent: "text-courier-orange", bg: "bg-courier-orange/10" },
 ];
 
-export function News() {
-  const { setActivePage } = usePage();
-  const [selectedArticle, setSelectedArticle] = useState<typeof featuredArticle | null>(null);
+interface NewsProps {
+  initialArticles?: RawArticle[];
+}
 
-  const handleArticleClick = useCallback((article: typeof allArticles[number]) => {
-    setSelectedArticle(article as typeof featuredArticle);
+export function News({ initialArticles }: NewsProps = {}) {
+  const { setActivePage } = usePage();
+  const [articles, setArticles] = useState<RawArticle[]>(initialArticles || []);
+  const [loading, setLoading] = useState(!initialArticles);
+  const [error, setError] = useState("");
+  const [selectedArticle, setSelectedArticle] = useState<RawArticle | null>(null);
+
+  useEffect(() => {
+    if (initialArticles) return;
+    let cancelled = false;
+    setLoading(true);
+    getNews()
+      .then((data) => {
+        if (!cancelled) {
+          const mapped = data.map(mapArticle);
+          setArticles(mapped);
+          setLoading(false);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setError("Failed to load news");
+          setLoading(false);
+        }
+      });
+    return () => { cancelled = true; };
+  }, [initialArticles]);
+
+  const handleArticleClick = useCallback((article: RawArticle) => {
+    setSelectedArticle(article);
     window.scrollTo({ top: 0, behavior: "smooth" });
   }, []);
 
@@ -145,14 +78,11 @@ export function News() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   }, []);
 
-  const getRelatedArticles = useCallback(
-    (article: typeof featuredArticle) => {
-      return allArticles
-        .filter((a) => a.title !== article.title)
-        .slice(0, 3);
-    },
-    []
-  );
+  const getRelatedArticles = useCallback((article: RawArticle) => {
+    return articles
+      .filter((a) => a.id !== article.id)
+      .slice(0, 3);
+  }, [articles]);
 
   // Show article detail view if one is selected
   if (selectedArticle) {
@@ -167,6 +97,29 @@ export function News() {
       </AnimatePresence>
     );
   }
+
+  if (loading) {
+    return (
+      <div className="bg-background">
+        <section className="relative min-h-[85vh] flex flex-col items-center justify-center py-28">
+          <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
+        </section>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="bg-background">
+        <section className="relative py-20 text-center">
+          <p className="text-red-500">{error}</p>
+        </section>
+      </div>
+    );
+  }
+
+  const featuredArticle = articles[0] || null;
+  const newsItems = articles.slice(1);
 
   return (
     <div className="bg-background">

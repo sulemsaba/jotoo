@@ -19,6 +19,9 @@ import { CleaningPage } from "@/components/pages/cleaning";
 import { SecurityPage } from "@/components/pages/security";
 import { StaffingPage } from "@/components/pages/staffing";
 import { motion, AnimatePresence } from "framer-motion";
+import { useState, useEffect } from "react";
+import { getNews } from "@/lib/api";
+import { mapArticle, type RawArticle } from "@/lib/news-constants";
 
 const pageComponents: Record<PageId, React.ComponentType> = {
   home: Hero,
@@ -38,6 +41,19 @@ const pageComponents: Record<PageId, React.ComponentType> = {
 
 function PageContent() {
   const { activePage } = usePage();
+  const [newsArticles, setNewsArticles] = useState<RawArticle[]>([]);
+
+  useEffect(() => {
+    let cancelled = false;
+    getNews()
+      .then((data) => {
+        if (!cancelled) setNewsArticles(data.map(mapArticle));
+      })
+      .catch(() => {
+        if (!cancelled) setNewsArticles([]);
+      });
+    return () => { cancelled = true; };
+  }, []);
 
   // When on home, show a focused landing page with fewer sections
   if (activePage === "home") {
@@ -47,7 +63,7 @@ function PageContent() {
         <main className="flex-1">
           <Hero />
           <Subsidiaries />
-          <NewsSection />
+          <NewsSection articles={newsArticles} />
           <Contact />
         </main>
         <Footer />

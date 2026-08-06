@@ -1,7 +1,7 @@
 import uuid
 from typing import List
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy import select
+from sqlalchemy import select, update as sql_update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import get_db
@@ -20,8 +20,24 @@ router = APIRouter(prefix="/api/admin/news", tags=["Admin News"])
 async def list_news(
     db: AsyncSession = Depends(get_db),
     admin=Depends(get_current_admin_user),
+    page: int = 0,
+    page_size: int = 10,
 ):
     """List all news articles (including unpublished)."""
+    result = await db.execute(
+        select(NewsArticle).order_by(NewsArticle.created_at.desc())
+        .offset(page * page_size).limit(page_size)
+    )
+    articles = result.scalars().all()
+    return articles
+
+
+@router.get("/all", response_model=List[NewsArticleOut])
+async def get_all_news(
+    db: AsyncSession = Depends(get_db),
+    admin=Depends(get_current_admin_user),
+):
+    """Get all news articles without pagination."""
     result = await db.execute(
         select(NewsArticle).order_by(NewsArticle.created_at.desc())
     )
@@ -55,7 +71,6 @@ async def create_news(
     admin=Depends(get_current_admin_user),
 ):
     """Create a new news article."""
-    # Check slug uniqueness
     existing = await db.execute(
         select(NewsArticle).where(NewsArticle.slug == data.slug)
     )
@@ -90,7 +105,6 @@ async def update_news(
             detail="News article not found",
         )
 
-    # If slug is changing, check uniqueness
     if data.slug and data.slug != article.slug:
         existing = await db.execute(
             select(NewsArticle).where(NewsArticle.slug == data.slug)
@@ -128,3 +142,37 @@ async def delete_news(
 
     await db.delete(article)
     await db.commit()
+
+
+@router.post("/bulk-delete", status_code=status.HTTP_204_NO_CONTENT)
+async def bulk_delete_news(
+    ids: List[uuid.UUID],
+    db: AsyncSession = Depends(get_db),
+    admin=Depends(get_current_admin_user),
+):
+    """Delete multiple news articles by IDs."""
+    result = await db.execute(
+        select(NewsArticle).where(NewsArticle.id.in_(ids))
+    )
+    articles = result.scalars().all()
+    for article in articles:
+        await db.delete(article)
+    await db.commit()
+
+
+@router.post("/bulk-publish")
+async def bulk_publish_news(
+    ids: List[uuid.UUID],
+    db: AsyncSession = Depends(get_db),
+    admin=Depends(get_current_admin_user),
+):
+    """Publish multiple news articles by IDs."""
+    result = await db.execute(
+        select(NewsArticle).where(NewsArticle.id.in_(ids))
+    )
+    articles = result.scalars().all()
+    for article in articles:
+        article.is_published = True
+        article.published_at = article.published_at or __import__('datetime').datetime.now(__import__('datetime').timezone.utc)
+    await db.commit()
+    return {"message": f"Published {len(articles)} articles"}

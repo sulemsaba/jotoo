@@ -3,45 +3,48 @@
 import { ArrowUpRight, Calendar, Clock } from "lucide-react";
 import { ScrollReveal, StaggerContainer, StaggerItem } from "./scroll-reveal";
 import { usePage } from "@/lib/page-context";
+import { useState, useEffect } from "react";
+import { getNews } from "@/lib/api";
+import { mapArticle, type RawArticle } from "@/lib/news-constants";
 
-const newsItems = [
-  {
-    category: "Group Update",
-    categoryColor: "text-jotofa-gold",
-    categoryBg: "bg-jotofa-accent/10",
-    categoryBorder: "border-jotofa-accent/20",
-    title: "JOTOFA GROUP Expands into East African Markets",
-    excerpt:
-      "Our regional growth strategy takes a major step forward with new operations in Kenya and Uganda.",
-    date: "March 2025",
-    readTime: "4 min read",
-  },
-  {
-    category: "UTEC Solutions",
-    categoryColor: "text-utec-cyan",
-    categoryBg: "bg-utec-cyan/10",
-    categoryBorder: "border-utec-cyan/20",
-    title: "UTEC Deploys Smart City Infrastructure in Dar es Salaam",
-    excerpt:
-      "A landmark project bringing IoT-enabled traffic management and digital services to Tanzania's commercial capital.",
-    date: "February 2025",
-    readTime: "3 min read",
-  },
-  {
-    category: "CSR",
-    categoryColor: "text-cleaning-green",
-    categoryBg: "bg-cleaning-green/10",
-    categoryBorder: "border-cleaning-green/20",
-    title: "2,000 Trees Planted: JOTOFA's Green Initiative Milestone",
-    excerpt:
-      "Our environmental stewardship program reaches a major milestone with reforestation projects across three regions.",
-    date: "January 2025",
-    readTime: "2 min read",
-  },
-];
+interface NewsSectionProps {
+  articles?: RawArticle[];
+}
 
-export function NewsSection() {
+export function NewsSection({ articles: initialArticles }: NewsSectionProps = {}) {
   const { setActivePage } = usePage();
+  const [articles, setArticles] = useState<RawArticle[]>(initialArticles || []);
+  const [loading, setLoading] = useState(!initialArticles);
+
+  useEffect(() => {
+    if (initialArticles) return;
+    let cancelled = false;
+    setLoading(true);
+    getNews()
+      .then((data) => {
+        if (!cancelled) {
+          setArticles(data.map(mapArticle).slice(0, 3));
+          setLoading(false);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => { cancelled = true; };
+  }, [initialArticles]);
+
+  if (loading) {
+    return (
+      <section className="relative py-20 sm:py-28">
+        <div className="absolute inset-0 bg-background" />
+        <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 text-center">
+          <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent mx-auto" />
+        </div>
+      </section>
+    );
+  }
+
+  if (articles.length === 0) return null;
 
   return (
     <section className="relative py-20 sm:py-28">
@@ -72,8 +75,8 @@ export function NewsSection() {
           className="grid md:grid-cols-3 gap-6"
           staggerDelay={0.1}
         >
-          {newsItems.map((item) => (
-            <StaggerItem key={item.title}>
+          {articles.map((item) => (
+            <StaggerItem key={item.id}>
               <article
                 onClick={() => setActivePage("news")}
                 className="group h-full p-6 rounded-2xl bg-card border border-border hover:border-jotofa-accent/25 transition-all duration-300 hover:bg-secondary cursor-pointer"

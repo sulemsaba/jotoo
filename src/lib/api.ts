@@ -1,5 +1,12 @@
 const API_BASE_URL = (process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8000/api").replace(/\/$/, "");
 
+export function resolveImageUrl(image?: string | null): string {
+  if (!image) return "";
+  if (image.startsWith("http://") || image.startsWith("https://")) return image;
+  if (image.startsWith("/")) return image;
+  return `/uploads/${image}`;
+}
+
 async function request<T>(endpoint: string, options?: RequestInit): Promise<T> {
   const response = await fetch(`${API_BASE_URL}${endpoint}`, {
     ...options,
@@ -66,6 +73,31 @@ export interface ContactPayload {
   company?: string;
   subsidiary?: string;
   message: string;
+}
+
+export interface PublicNewsArticle {
+  id: string;
+  title: string;
+  slug: string;
+  excerpt?: string | null;
+  content: string;
+  image?: string | null;
+  author: string;
+  category?: string | null;
+  published_at?: string | null;
+  created_at?: string | null;
+}
+
+export async function getNews(): Promise<PublicNewsArticle[]> {
+  return request<PublicNewsArticle[]>("/public/news");
+}
+
+export async function getNewsBySlug(slug: string): Promise<PublicNewsArticle | null> {
+  try {
+    return await request<PublicNewsArticle>(`/public/news/${encodeURIComponent(slug)}`);
+  } catch {
+    return null;
+  }
 }
 
 export async function getJobs(): Promise<PublicJob[]> {

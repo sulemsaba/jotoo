@@ -4,6 +4,7 @@ import { News } from "@/components/news";
 import { Footer } from "@/components/footer";
 import { WhatsAppButton } from "@/components/whatsapp-button";
 import { getNews } from "@/lib/api";
+import { mapArticle } from "@/lib/news-constants";
 
 export const metadata: Metadata = {
   title: "News & Insights",
@@ -18,9 +19,10 @@ export const metadata: Metadata = {
 };
 
 export default async function NewsPage() {
-  let initialArticles: PublicNewsArticle[] | null = null;
+  let initialArticles: ReturnType<typeof mapArticle>[] | null = null;
   try {
-    initialArticles = await getNews();
+    const data = await getNews();
+    initialArticles = data.map(mapArticle);
   } catch {
     // Fall back to client-side fetch if API unavailable during SSR
   }
@@ -29,7 +31,7 @@ export default async function NewsPage() {
     <div className="min-h-screen flex flex-col bg-background">
       <Navbar />
       <main className="flex-1 pt-16">
-        <News initialArticles={initialArticles} />
+        <News initialArticles={initialArticles || undefined} />
       </main>
       <Footer />
       <WhatsAppButton />
